@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Contact Management System</title>
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-spinner"></div>
+        <p>Loading...</p>
+    </div>
+
+    <!-- Notification System -->
+    <div id="notification-container" class="notification-container"></div>
+
+    <!-- Authentication Pages -->
+    <div id="auth-container" class="auth-container">
+        <!-- Login Page -->
+        <div id="login-page" class="auth-page active">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1><i class="fas fa-address-book"></i> Contact Manager</h1>
+                    <p>Sign in to manage your contacts and make calls</p>
+                </div>
+                
+                <form id="login-form" class="auth-form">
+                    <div class="form-group">
+                        <label for="login-username">Username or Email</label>
+                        <input type="text" id="login-username" name="username_or_email" required>
+                        <i class="fas fa-user form-icon"></i>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" name="password" required>
+                        <i class="fas fa-lock form-icon"></i>
+                        <button type="button" class="password-toggle" onclick="togglePassword('login-password')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="form-group checkbox-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="remember-me" name="remember_me">
+                            <span class="checkmark"></span>
+                            Remember me
+                        </label>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-full">
+                        <i class="fas fa-sign-in-alt"></i> Sign In
+                    </button>
+                </form>
+                
+                <div class="auth-footer">
+                    <p>Don't have an account? 
+                        <a href="#" onclick="showRegister()">Sign up here</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Registration Page -->
+        <div id="register-page" class="auth-page">
+            <div class="auth-card">
+                <div class="auth-header">
+                    <h1><i class="fas fa-user-plus"></i> Create Account</h1>
+                    <p>Join us to start managing your contacts</p>
+                </div>
+                
+                <form id="register-form" class="auth-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="register-first-name">First Name</label>
+                            <input type="text" id="register-first-name" name="first_name" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="register-last-name">Last Name</label>
+                            <input type="text" id="register-last-name" name="last_name" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-username">Username</label>
+                        <input type="text" id="register-username" name="username" required>
+                        <i class="fas fa-user form-icon"></i>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-email">Email</label>
+                        <input type="email" id="register-email" name="email" required>
+                        <i class="fas fa-envelope form-icon"></i>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-phone">Phone (Optional)</label>
+                        <input type="tel" id="register-phone" name="phone">
+                        <i class="fas fa-phone form-icon"></i>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-password">Password</label>
+                        <input type="password" id="register-password" name="password" required>
+                        <i class="fas fa-lock form-icon"></i>
+                        <button type="button" class="password-toggle" onclick="togglePassword('register-password')">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="register-confirm-password">Confirm Password</label>
+                        <input type="password" id="register-confirm-password" name="confirm_password" required>
+                        <i class="fas fa-lock form-icon"></i>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary btn-full">
+                        <i class="fas fa-user-plus"></i> Create Account
+                    </button>
+                </form>
+                
+                <div class="auth-footer">
+                    <p>Already have an account? 
+                        <a href="#" onclick="showLogin()">Sign in here</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="app-container" class="app-container hidden">
+        <!-- Navigation -->
+        <nav class="navbar">
+            <div class="nav-brand">
+                <i class="fas fa-address-book"></i>
+                <span>Contact Manager</span>
+            </div>
+            
+            <div class="nav-menu">
+                <a href="#" class="nav-link active" data-page="dashboard">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+                <a href="#" class="nav-link" data-page="contacts">
+                    <i class="fas fa-users"></i> Contacts
+                </a>
+                <a href="#" class="nav-link" data-page="rooms">
+                    <i class="fas fa-video"></i> Rooms
+                </a>
+                <a href="#" class="nav-link" data-page="calls">
+                    <i class="fas fa-phone"></i> Call History
+                </a>
+            </div>
+            
+            <div class="nav-user">
+                <div class="user-dropdown">
+                    <button class="user-btn" onclick="toggleUserMenu()">
+                        <i class="fas fa-user-circle"></i>
+                        <span id="user-name">User</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="dropdown-menu" id="user-menu">
+                        <a href="#" onclick="showProfile()">
+                            <i class="fas fa-user"></i> Profile
+                        </a>
+                        <a href="#" onclick="showSettings()">
+                            <i class="fas fa-cog"></i> Settings
+                        </a>
+                        <hr>
+                        <a href="#" onclick="logout()">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard Page -->
+            <div id="dashboard-page" class="page active">
+                <div class="page-header">
+                    <h1>Dashboard</h1>
+                    <p>Welcome back! Here's an overview of your contacts and recent activity.</p>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="total-contacts">0</h3>
+                            <p>Total Contacts</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-star"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="favorite-contacts">0</h3>
+                            <p>Favorites</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-phone"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="total-calls">0</h3>
+                            <p>Total Calls</p>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-icon">
+                            <i class="fas fa-video"></i>
+                        </div>
+                        <div class="stat-content">
+                            <h3 id="active-rooms">0</h3>
+                            <p>Active Rooms</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="dashboard-actions">
+                    <button class="btn btn-primary" onclick="showAddContact()">
+                        <i class="fas fa-plus"></i> Add Contact
+                    </button>
+                    <button class="btn btn-secondary" onclick="showCreateRoom()">
+                        <i class="fas fa-video"></i> Create Room
+                    </button>
+                    <button class="btn btn-outline" onclick="navigateToPage('contacts')">
+                        <i class="fas fa-users"></i> View All Contacts
+                    </button>
+                </div>
+                
+                <div class="recent-activity">
+                    <h2>Recent Activity</h2>
+                    <div id="recent-calls" class="activity-list">
+                        <!-- Recent calls will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contacts Page -->
+            <div id="contacts-page" class="page">
+                <div class="page-header">
+                    <h1>Contacts</h1>
+                    <div class="page-actions">
+                        <div class="search-box">
+                            <input type="text" id="contact-search" placeholder="Search contacts...">
+                            <i class="fas fa-search"></i>
+                        </div>
+                        <button class="btn btn-primary" onclick="showAddContact()">
+                            <i class="fas fa-plus"></i> Add Contact
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="contacts-filters">
+                    <button class="filter-btn active" data-filter="all">All Contacts</button>
+                    <button class="filter-btn" data-filter="favorites">Favorites</button>
+                    <button class="filter-btn" data-filter="recent">Recent</button>
+                </div>
+                
+                <div id="contacts-grid" class="contacts-grid">
+                    <!-- Contacts will be loaded here -->
+                </div>
+                
+                <div id="contacts-empty" class="empty-state hidden">
+                    <i class="fas fa-users"></i>
+                    <h3>No contacts found</h3>
+                    <p>Start by adding your first contact</p>
+                    <button class="btn btn-primary" onclick="showAddContact()">
+                        <i class="fas fa-plus"></i> Add Contact
+                    </button>
+                </div>
+            </div>
+
+            <!-- Rooms Page -->
+            <div id="rooms-page" class="page">
+                <div class="page-header">
+                    <h1>Video Rooms</h1>
+                    <div class="page-actions">
+                        <button class="btn btn-primary" onclick="showCreateRoom()">
+                            <i class="fas fa-plus"></i> Create Room
+                        </button>
+                        <button class="btn btn-outline" onclick="showJoinRoom()">
+                            <i class="fas fa-sign-in-alt"></i> Join Room
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="rooms-grid" class="rooms-grid">
+                    <!-- Rooms will be loaded here -->
+                </div>
+                
+                <div id="rooms-empty" class="empty-state hidden">
+                    <i class="fas fa-video"></i>
+                    <h3>No rooms available</h3>
+                    <p>Create a room to start video calling</p>
+                    <button class="btn btn-primary" onclick="showCreateRoom()">
+                        <i class="fas fa-plus"></i> Create Room
+                    </button>
+                </div>
+            </div>
+
+            <!-- Call History Page -->
+            <div id="calls-page" class="page">
+                <div class="page-header">
+                    <h1>Call History</h1>
+                    <div class="page-actions">
+                        <select id="call-filter" class="form-select">
+                            <option value="all">All Calls</option>
+                            <option value="video">Video Calls</option>
+                            <option value="voice">Voice Calls</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="calls-list" class="calls-list">
+                    <!-- Call history will be loaded here -->
+                </div>
+                
+                <div id="calls-empty" class="empty-state hidden">
+                    <i class="fas fa-phone"></i>
+                    <h3>No call history</h3>
+                    <p>Your call history will appear here</p>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add/Edit Contact Modal -->
+    <div id="contact-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="contact-modal-title">Add Contact</h2>
+                <button class="modal-close" onclick="closeModal('contact-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="contact-form" class="modal-form">
+                <input type="hidden" id="contact-id" name="id">
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="contact-first-name">First Name *</label>
+                        <input type="text" id="contact-first-name" name="first_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-last-name">Last Name *</label>
+                        <input type="text" id="contact-last-name" name="last_name" required>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="contact-email">Email</label>
+                    <input type="email" id="contact-email" name="email">
+                </div>
+                
+                <div class="form-group">
+                    <label for="contact-phone">Phone</label>
+                    <input type="tel" id="contact-phone" name="phone">
+                </div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="contact-company">Company</label>
+                        <input type="text" id="contact-company" name="company">
+                    </div>
+                    <div class="form-group">
+                        <label for="contact-job-title">Job Title</label>
+                        <input type="text" id="contact-job-title" name="job_title">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="contact-address">Address</label>
+                    <textarea id="contact-address" name="address" rows="3"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label for="contact-notes">Notes</label>
+                    <textarea id="contact-notes" name="notes" rows="3"></textarea>
+                </div>
+                
+                <div class="form-group checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="contact-favorite" name="is_favorite">
+                        <span class="checkmark"></span>
+                        Add to favorites
+                    </label>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('contact-modal')">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Save Contact
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Create Room Modal -->
+    <div id="room-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create Room</h2>
+                <button class="modal-close" onclick="closeModal('room-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="room-form" class="modal-form">
+                <div class="form-group">
+                    <label for="room-name">Room Name *</label>
+                    <input type="text" id="room-name" name="room_name" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="room-type">Room Type</label>
+                    <select id="room-type" name="room_type" class="form-select">
+                        <option value="video">Video Call</option>
+                        <option value="voice">Voice Call</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="max-participants">Max Participants</label>
+                    <input type="number" id="max-participants" name="max_participants" min="2" max="50" value="10">
+                </div>
+                
+                <div class="form-group checkbox-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="room-private" name="is_private">
+                        <span class="checkmark"></span>
+                        Private room (requires password)
+                    </label>
+                </div>
+                
+                <div class="form-group" id="room-password-group" style="display: none;">
+                    <label for="room-password">Room Password</label>
+                    <input type="password" id="room-password" name="password">
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('room-modal')">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Create Room
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Join Room Modal -->
+    <div id="join-room-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Join Room</h2>
+                <button class="modal-close" onclick="closeModal('join-room-modal')">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <form id="join-room-form" class="modal-form">
+                <div class="form-group">
+                    <label for="join-room-code">Room Code</label>
+                    <input type="text" id="join-room-code" name="room_code" placeholder="Enter 8-character room code" required>
+                </div>
+                
+                <div class="form-group" id="join-room-password-group" style="display: none;">
+                    <label for="join-room-password">Room Password</label>
+                    <input type="password" id="join-room-password" name="password">
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline" onclick="closeModal('join-room-modal')">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-sign-in-alt"></i> Join Room
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Call Interface (will be shown when in a call) -->
+    <div id="call-interface" class="call-interface hidden">
+        <div class="call-header">
+            <div class="call-info">
+                <h3 id="call-room-name">Room Name</h3>
+                <p id="call-participants">0 participants</p>
+            </div>
+            <div class="call-timer">
+                <span id="call-duration">00:00</span>
+            </div>
+        </div>
+        
+        <div class="video-container">
+            <video id="local-video" autoplay muted></video>
+            <video id="remote-video" autoplay></video>
+        </div>
+        
+        <div class="call-controls">
+            <button id="mute-btn" class="control-btn" onclick="toggleMute()">
+                <i class="fas fa-microphone"></i>
+            </button>
+            <button id="video-btn" class="control-btn" onclick="toggleVideo()">
+                <i class="fas fa-video"></i>
+            </button>
+            <button id="chat-btn" class="control-btn" onclick="toggleChat()">
+                <i class="fas fa-comment"></i>
+            </button>
+            <button id="end-call-btn" class="control-btn end-call" onclick="endCall()">
+                <i class="fas fa-phone-slash"></i>
+            </button>
+        </div>
+        
+        <div id="chat-panel" class="chat-panel hidden">
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="chat-input">
+                <input type="text" id="chat-input" placeholder="Type a message...">
+                <button onclick="sendMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="app.js"></script>
+</body>
+</html>
